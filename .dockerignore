@@ -1,0 +1,16 @@
+node_modules
+.git
+.gitignore
+Dockerfile
+docker-compose*.yml
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.env
+.env.local
+.vscode
+.idea
+.DS_Store
+package-lock.json
+pnpm-lock.yaml
+*.log

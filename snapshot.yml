@@ -1,0 +1,62 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - generic [ref=e3]:
+      - button "New Tab" [ref=e4]:
+        - img [ref=e6]
+        - generic [ref=e8]: New Tab
+        - generic [ref=e9]:
+          - img
+      - button "New tab" [ref=e10] [cursor=pointer]:
+        - img [ref=e11]
+    - generic "Toggle chrome" [ref=e13] [cursor=pointer]: ▲
+    - generic [ref=e14]:
+      - button "Back" [disabled] [ref=e15]:
+        - img
+      - button "Forward" [disabled] [ref=e16]:
+        - img
+      - button "Reload" [ref=e17] [cursor=pointer]:
+        - img
+      - generic [ref=e18]:
+        - generic:
+          - img
+        - textbox "Search or enter URL…" [ref=e19]
+        - button "Go" [ref=e20] [cursor=pointer]:
+          - img [ref=e21]
+    - generic "Add bookmark" [ref=e24] [cursor=pointer]: +
+  - generic [ref=e27]:
+    - generic [ref=e29]: Arcadia
+    - generic [ref=e30]:
+      - generic [ref=e31]: 10:15:04 AM
+      - generic [ref=e32]: Sunday, May 17, 2026
+    - generic [ref=e33]:
+      - generic:
+        - img
+      - textbox "Search the web or enter a URL…" [ref=e34]
+      - button [ref=e35] [cursor=pointer]:
+        - img [ref=e36]
+    - generic [ref=e38]:
+      - button "Google" [ref=e39] [cursor=pointer]:
+        - img [ref=e41]
+        - generic [ref=e44]: Google
+      - button "GitHub" [ref=e45] [cursor=pointer]:
+        - img [ref=e47]
+        - generic [ref=e50]: GitHub
+      - button "YouTube" [ref=e51] [cursor=pointer]:
+        - img [ref=e53]
+        - generic [ref=e56]: YouTube
+      - button "Movies" [ref=e57] [cursor=pointer]:
+        - img [ref=e59]
+        - generic [ref=e62]: Movies
+      - button "Music" [ref=e63] [cursor=pointer]:
+        - img [ref=e65]
+        - generic [ref=e69]: Music
+      - button "Poki" [ref=e70] [cursor=pointer]:
+        - img [ref=e72]
+        - generic [ref=e74]: Poki
+      - button "CheatNetwork" [ref=e75] [cursor=pointer]:
+        - img [ref=e77]
+        - generic [ref=e79]: CheatNetwork
+      - button "ChatGPT" [ref=e80] [cursor=pointer]:
+        - img [ref=e82]
+        - generic [ref=e85]: ChatGPT
+  - text: "```"

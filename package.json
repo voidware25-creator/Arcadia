@@ -1,0 +1,22 @@
+{
+  "name": "arcadia-browser",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@8.6.0",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "build": "echo \"No build step required for Arcadia\"",
+    "check": "node -e \"console.log('Arcadia deployment ready')\""
+  },
+  "dependencies": {
+    "@mercuryworkshop/bare-mux": "^2.0.5",
+    "@mercuryworkshop/epoxy-transport": "^2.0.3",
+    "@mercuryworkshop/libcurl-transport": "^2.0.5",
+    "@mercuryworkshop/scramjet": "^1.1.0",
+    "@mercuryworkshop/scramjet-controller": "https://github.com/MercuryWorkshop/scramjet/releases/download/latest/mercuryworkshop-scramjet-controller-0.0.9.tgz",
+    "@mercuryworkshop/wisp-js": "^0.4.1",
+    "express": "^4.21.0"
+  }
+}

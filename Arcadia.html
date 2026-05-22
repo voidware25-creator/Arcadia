@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arcadia</title>
+  <style>
+    /* ─── Design Tokens ─────────────────────────────────────────── */
+    :root {
+      --bg:         #111111;
+      --chrome:     #18181b;
+      --chrome-hi:  #1e1e22;
+      --border:     #2a2a30;
+      --border-hi:  #3a3a44;
+      --accent:     #f0a500;
+      --accent-dim: #b87a00;
+      --accent-sub: #fff3d6;
+      --text:       #ffffff;
+      --text-dim:   #a0a0a8;
+      --text-faint: #52525b;
+      --tab-w:      180px;
+      --tab-h:      36px;
+      --bar-h:      46px;
+      --chrome-h:   calc(var(--tab-h) + var(--bar-h));
+      --radius:     8px;
+      --radius-sm:  5px;
+      --mono:       'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+      --sans:       'DM Sans', 'Outfit', 'Nunito', system-ui, sans-serif;
+      --display:    'Bebas Neue', 'Impact', sans-serif;
+    }
+
+    /* ─── Reset ─────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+    button { cursor: pointer; border: none; background: none; color: inherit; font: inherit; }
+    input  { font: inherit; color: inherit; background: none; border: none; outline: none; }
+
+    /* ─── Tab Bar ────────────────────────────────────────────────── */
+    #tab-bar {
+      display: flex;
+      align-items: flex-end;
+      height: var(--tab-h);
+      background: var(--bg);
+      padding: 0 8px;
+      gap: 2px;
+      flex-shrink: 0;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+    }
+    #tab-bar::-webkit-scrollbar { display: none; }
+
+    .tab {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      height: calc(var(--tab-h) - 2px);
+      min-width: 120px;
+      max-width: var(--tab-w);
+      padding: 0 10px 0 12px;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      background: var(--chrome-hi);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-dim);
+      transition: background 0.12s, color 0.12s;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .tab:hover { background: var(--chrome-hi); color: var(--text); }
+    .tab.active {
+      background: var(--chrome);
+      color: var(--text);
+      border-color: var(--border-hi);
+      border-top: 1px solid var(--accent);
+      z-index: 2;
+    }
+    .tab.active::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 0; right: 0;
+      height: 1px;
+      background: var(--chrome);
+    }
+    .tab-favicon {
+      width: 14px; height: 14px;
+      flex-shrink: 0;
+      border-radius: 2px;
+      overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .tab-favicon svg { width: 12px; height: 12px; }
+    .tab-title {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .tab-close {
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px;
+      color: var(--text-faint);
+      transition: background 0.12s, color 0.12s;
+      flex-shrink: 0;
+    }
+    .tab-close:hover { background: #3f3f46; color: var(--text); }
+    .tab-close svg { pointer-events: none; }
+
+    #new-tab-btn {
+      height: calc(var(--tab-h) - 2px);
+      width: 30px;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-dim);
+      font-size: 18px;
+      flex-shrink: 0;
+      transition: color 0.12s;
+    }
+    #new-tab-btn { color: var(--text-faint); }
+    #new-tab-btn:hover { color: var(--accent); }
+
+    /* ─── Nav Bar ────────────────────────────────────────────────── */
+    #nav-bar {
+      display: flex;
+      align-items: center;
+      height: var(--bar-h);
+      background: var(--chrome);
+      border-bottom: 1px solid var(--border);
+      padding: 0 10px;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .nav-btn {
+      width: 30px; height: 30px;
+      border-radius: var(--radius-sm);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-dim);
+      transition: background 0.12s, color 0.12s;
+      flex-shrink: 0;
+    }
+    .nav-btn:hover:not(:disabled) { background: var(--chrome-hi); color: var(--text); }
+    .nav-btn:disabled { color: var(--text-faint); cursor: default; }
+    .nav-btn svg { pointer-events: none; }
+
+    #address-wrap {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    #address-icon {
+      position: absolute;
+      left: 10px;
+      color: var(--text-faint);
+      pointer-events: none;
+      display: flex; align-items: center;
+    }
+    #address-bar {
+      width: 100%;
+      height: 30px;
+      padding: 0 36px;
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-family: var(--mono);
+      color: var(--text);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    #address-bar:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(240,165,0,.2);
+    }
+    #address-bar::selection { background: var(--accent-dim); }
+
+    #go-btn {
+      position: absolute;
+      right: 6px;
+      width: 22px; height: 22px;
+      border-radius: 4px;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-faint);
+      transition: color 0.12s;
+    }
+    #go-btn { color: var(--accent); }
+    #go-btn:hover { color: var(--accent-dim); }
+
+    /* ─── Viewport ───────────────────────────────────────────────── */
+    #viewport {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+    .tab-frame {
+      position: absolute;
+      inset: 0;
+      display: none;
+    }
+    .tab-frame.active { display: block; }
+    .tab-frame iframe {
+      width: 100%; height: 100%;
+      border: none;
+      background: #fff;
+    }
+    .tab-frame.newtab-frame iframe { display: none; }
+    .tab-frame .newtab-page {
+      display: none;
+      width: 100%; height: 100%;
+      overflow-y: auto;
+    }
+    .tab-frame.newtab-frame .newtab-page { display: flex; flex-direction: column; }
+
+    /* ─── New Tab Page ───────────────────────────────────────────── */
+    .newtab-page {
+      background: var(--bg);
+      color: var(--text);
+      align-items: center;
+      justify-content: flex-start;
+      padding: 60px 24px 40px;
+      gap: 48px;
+    }
+
+    .nt-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+    }
+    .nt-logo {
+      font-family: var(--display);
+      font-size: 42px;
+      letter-spacing: 2px;
+      background: linear-gradient(135deg, var(--accent) 0%, #ffc107 60%, #f0a500 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1;
+    }
+    .nt-clock {
+      font-family: var(--mono);
+      font-size: 52px;
+      font-weight: 300;
+      letter-spacing: -2px;
+      color: var(--text);
+      line-height: 1;
+    }
+    .nt-date {
+      font-size: 13px;
+      color: var(--text-dim);
+      margin-top: 4px;
+      text-align: center;
+    }
+
+    .nt-search-wrap {
+      width: 100%;
+      max-width: 520px;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .nt-search-icon {
+      position: absolute;
+      left: 14px;
+      color: var(--text-faint);
+      pointer-events: none;
+    }
+    .nt-search {
+      width: 100%;
+      height: 46px;
+      border-radius: 23px;
+      background: var(--chrome);
+      border: 1px solid var(--border);
+      padding: 0 50px 0 46px;
+      font-size: 14px;
+      color: var(--text);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .nt-search:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(240,165,0,.15);
+    }
+    .nt-search::placeholder { color: var(--text-faint); }
+    .nt-search-go {
+      position: absolute;
+      right: 8px;
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #111;
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 0.12s, background 0.12s;
+    }
+    .nt-search-go:hover { transform: scale(1.08); background: #ffc107; }
+
+    .nt-shortcuts {
+      display: grid;
+      grid-template-columns: repeat(4, 80px);
+      gap: 16px;
+      width: 100%;
+      max-width: 400px;
+      justify-content: center;
+    }
+    .nt-shortcut {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 8px;
+      border-radius: var(--radius);
+      background: var(--chrome);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, transform 0.12s;
+      text-decoration: none;
+      color: inherit;
+    }
+    .nt-shortcut:hover {
+      background: var(--chrome-hi);
+      border-color: var(--border-hi);
+      transform: translateY(-2px);
+    }
+    .nt-shortcut-icon {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+    }
+    .nt-shortcut-label {
+      font-size: 11px;
+      color: var(--text-dim);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 72px;
+    }
+
+    /* ─── Blocked Page ───────────────────────────────────────────── */
+    .blocked-page {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text-dim);
+      gap: 12px;
+      text-align: center;
+      padding: 24px;
+    }
+    .blocked-icon { font-size: 40px; color: var(--text-faint); }
+    .blocked-title { font-size: 18px; font-weight: 600; color: var(--text); }
+    .blocked-msg { font-size: 13px; max-width: 400px; line-height: 1.6; }
+    .blocked-url {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--accent-dim);
+      background: var(--chrome);
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      max-width: 90%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* ─── Loading bar ────────────────────────────────────────────── */
+    #load-bar {
+      position: fixed;
+      top: calc(var(--tab-h) + var(--bar-h) + 1px);
+      left: 0;
+      height: 2px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #ffc107);
+      transition: width 0.3s ease, opacity 0.3s;
+      opacity: 0;
+      z-index: 100;
+      pointer-events: none;
+    }
+    #load-bar.loading { opacity: 1; }
+
+    /* ─── Scrollbar styling ──────────────────────────────────────── */
+    .newtab-page::-webkit-scrollbar { width: 6px; }
+    .newtab-page::-webkit-scrollbar-track { background: transparent; }
+    .newtab-page::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* ─── Favicon dot ────────────────────────────────────────────── */
+    .favicon-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Loading bar -->
+<div id="load-bar"></div>
+
+<!-- Tab Bar -->
+<div id="tab-bar">
+  <!-- tabs injected here -->
+  <button id="new-tab-btn" title="New tab">
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+      <path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+  </button>
+</div>
+
+<!-- Nav Bar -->
+<div id="nav-bar">
+  <button class="nav-btn" id="btn-back" title="Back" disabled>
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <path d="M10 13L5 8l5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <button class="nav-btn" id="btn-fwd" title="Forward" disabled>
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <button class="nav-btn" id="btn-reload" title="Reload">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <path d="M13.5 2.5v4h-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M2 8a6 6 0 0 1 10.2-4.3L13.5 6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M2.5 13.5v-4h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M14 8a6 6 0 0 1-10.2 4.3L2.5 9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+
+  <div id="address-wrap">
+    <span id="address-icon">
+      <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+        <circle cx="6.5" cy="6.5" r="5.5" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M1 6.5h11M6.5 1c-1.5 2-2 3.5-2 5.5s.5 3.5 2 5.5M6.5 1c1.5 2 2 3.5 2 5.5s-.5 3.5-2 5.5" stroke="currentColor" stroke-width="1.2"/>
+      </svg>
+    </span>
+    <input type="text" id="address-bar" placeholder="Search or enter URL…" spellcheck="false" autocomplete="off" />
+    <button id="go-btn" title="Go">
+      <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+        <path d="M2.5 6.5h8M6.5 2.5l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<!-- Viewport -->
+<div id="viewport"></div>
+
+<script>
+/* ─── State ───────────────────────────────────────────────────────── */
+let tabs = [];
+let activeTabId = null;
+let tabCounter = 0;
+
+const SEARCH_ENGINE = 'https://www.google.com/search?q=';
+
+const L = {
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
+  github: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>',
+  youtube: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17"/><path d="m10 15 5-3-5-3z"/></svg>',
+  gamepad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" y1="9" x2="8" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>',
+  bot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>',
+};
+
+const SHORTCUTS = [
+  { label: 'Google',         url: 'https://www.google.com',         bg: '#ea4335', svg: L.search },
+  { label: 'GitHub',         url: 'https://www.github.com',         bg: '#1c1c1e', svg: L.github },
+  { label: 'YouTube',        url: 'https://www.youtube.com',        bg: '#ff0000', svg: L.youtube },
+  { label: 'Poki',           url: 'https://poki.com',               bg: '#5c2d91', svg: L.gamepad },
+  { label: 'CheatNetwork',   url: 'https://cheatnetwork.eu/services', bg: '#00b4d8', svg: L.shield },
+  { label: 'ChatGPT',        url: 'https://chatgpt.com',            bg: '#10a37f', svg: L.bot },
+];
+
+/* ─── DOM refs ────────────────────────────────────────────────────── */
+const tabBarEl  = document.getElementById('tab-bar');
+const newTabBtn = document.getElementById('new-tab-btn');
+const viewport  = document.getElementById('viewport');
+const addrBar   = document.getElementById('address-bar');
+const btnBack   = document.getElementById('btn-back');
+const btnFwd    = document.getElementById('btn-fwd');
+const btnReload = document.getElementById('btn-reload');
+const goBtn     = document.getElementById('go-btn');
+const loadBar   = document.getElementById('load-bar');
+
+/* ─── Utilities ───────────────────────────────────────────────────── */
+function uid() { return ++tabCounter; }
+
+function resolveUrl(raw) {
+  raw = raw.trim();
+  if (!raw) return null;
+  if (/^https?:\/\//i.test(raw)) return raw;
+  if (/^[a-z0-9-]+\.[a-z]{2,}(\/|$)/i.test(raw)) return 'https://' + raw;
+  return SEARCH_ENGINE + encodeURIComponent(raw);
+}
+
+function truncate(str, n) {
+  return str.length > n ? str.slice(0, n - 1) + '…' : str;
+}
+
+function isNew(tab) { return tab.url === null; }
+
+/* ─── Loading bar ─────────────────────────────────────────────────── */
+let loadTimer = null;
+function startLoad() {
+  clearTimeout(loadTimer);
+  loadBar.style.width = '0%';
+  loadBar.classList.add('loading');
+  loadBar.style.transition = 'width 2s ease-out, opacity 0.3s';
+  requestAnimationFrame(() => { loadBar.style.width = '85%'; });
+}
+function endLoad() {
+  loadBar.style.transition = 'width 0.2s ease, opacity 0.4s 0.3s';
+  loadBar.style.width = '100%';
+  loadTimer = setTimeout(() => {
+    loadBar.classList.remove('loading');
+    loadBar.style.width = '0%';
+  }, 700);
+}
+
+/* ─── New Tab HTML ────────────────────────────────────────────────── */
+function newTabHTML() {
+  const sc = SHORTCUTS.map(s => `
+    <button class="nt-shortcut" data-url="${s.url}" title="${s.label}">
+      <div class="nt-shortcut-icon" style="background:${s.bg}22;color:${s.bg};">${s.svg}</div>
+      <span class="nt-shortcut-label">${s.label}</span>
+    </button>`).join('');
+
+  return `
+    <div class="newtab-page">
+      <div class="nt-header">
+        <div class="nt-logo">Arcadia</div>
+      </div>
+      <div>
+        <div class="nt-clock" id="nt-clock-${Date.now()}">--:--:--</div>
+        <div class="nt-date" id="nt-date-${Date.now()}">Loading…</div>
+      </div>
+      <div class="nt-search-wrap">
+        <span class="nt-search-icon">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <circle cx="6.5" cy="6.5" r="5" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M10 10l3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <input class="nt-search" placeholder="Search the web or enter a URL…" spellcheck="false" autocomplete="off" />
+        <button class="nt-search-go">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M2 7h10M7.5 2.5l4.5 4.5-4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+      <div class="nt-shortcuts">${sc}</div>
+    </div>`;
+}
+
+/* ─── Tab Creation ────────────────────────────────────────────────── */
+function createTab(url = null) {
+  const id = uid();
+  const tab = { id, url, title: 'New Tab', history: [], histIdx: -1 };
+
+  // DOM: tab button
+  const tabEl = document.createElement('button');
+  tabEl.className = 'tab';
+  tabEl.dataset.id = id;
+  tabEl.innerHTML = `
+    <span class="tab-favicon">
+      <svg viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="4.5" stroke="currentColor" stroke-width="1.2" opacity=".4"/></svg>
+    </span>
+    <span class="tab-title">New Tab</span>
+    <span class="tab-close" data-close="${id}">
+      <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
+        <path d="M1.5 1.5l5 5M6.5 1.5l-5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+    </span>`;
+  tabEl.addEventListener('click', (e) => {
+    if (e.target.closest('[data-close]')) return;
+    switchTab(id);
+  });
+  tabBarEl.insertBefore(tabEl, newTabBtn);
+
+  // DOM: frame
+  const frameEl = document.createElement('div');
+  frameEl.className = 'tab-frame newtab-frame';
+  frameEl.dataset.id = id;
+  frameEl.innerHTML = newTabHTML();
+  viewport.appendChild(frameEl);
+
+  // Wire up new-tab page search
+  wireNewTabPage(frameEl, id);
+
+  tab.tabEl  = tabEl;
+  tab.frameEl = frameEl;
+  tabs.push(tab);
+
+  switchTab(id);
+  if (url) navigate(url, id);
+  return id;
+}
+
+function wireNewTabPage(frameEl, tabId) {
+  const searchInput = frameEl.querySelector('.nt-search');
+  const searchGoBtn = frameEl.querySelector('.nt-search-go');
+  const shortcuts   = frameEl.querySelectorAll('.nt-shortcut');
+
+  const doSearch = () => {
+    const v = searchInput?.value?.trim();
+    if (!v) return;
+    navigate(resolveUrl(v), tabId);
+  };
+
+  if (searchInput) {
+    searchInput.addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+  }
+  if (searchGoBtn) searchGoBtn.addEventListener('click', doSearch);
+
+  shortcuts.forEach(btn => {
+    btn.addEventListener('click', () => navigate(btn.dataset.url, tabId));
+  });
+
+  // Clock
+  const clockId = frameEl.querySelector('[id^="nt-clock-"]')?.id;
+  const dateId  = frameEl.querySelector('[id^="nt-date-"]')?.id;
+  updateClock(clockId, dateId);
+}
+
+function updateClock(clockId, dateId) {
+  if (!clockId) return;
+  const tick = () => {
+    const clockEl = document.getElementById(clockId);
+    const dateEl  = document.getElementById(dateId);
+    if (!clockEl) return; // tab was closed
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2,'0');
+    const mm = String(now.getMinutes()).padStart(2,'0');
+    const ss = String(now.getSeconds()).padStart(2,'0');
+    clockEl.textContent = `${hh}:${mm}:${ss}`;
+    if (dateEl) {
+      dateEl.textContent = now.toLocaleDateString('en-US', {
+        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+      });
+    }
+    setTimeout(tick, 1000);
+  };
+  tick();
+}
+
+/* ─── Navigation ──────────────────────────────────────────────────── */
+function navigate(url, tabId) {
+  if (!url) return;
+  const tab = getTab(tabId);
+  if (!tab) return;
+
+  // Slice forward history, push new
+  tab.history = tab.history.slice(0, tab.histIdx + 1);
+  tab.history.push(url);
+  tab.histIdx = tab.history.length - 1;
+  tab.url = url;
+
+  loadUrl(url, tab);
+  if (tabId === activeTabId) updateNavControls();
+}
+
+function loadUrl(url, tab) {
+  const frame = tab.frameEl;
+  const existing = frame.querySelector('iframe');
+  const ntPage   = frame.querySelector('.newtab-page');
+
+  if (ntPage)   ntPage.style.display = 'none';
+  frame.classList.remove('newtab-frame');
+
+  if (existing) existing.remove();
+
+  const iframe = document.createElement('iframe');
+  iframe.setAttribute('sandbox', 'allow-forms allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation');
+  iframe.setAttribute('referrerpolicy', 'no-referrer');
+  frame.appendChild(iframe);
+
+  startLoad();
+  iframe.addEventListener('load', () => {
+    endLoad();
+    let title = 'Page loaded';
+    try { title = iframe.contentDocument?.title || ''; } catch(e){}
+    if (!title) {
+      try { title = new URL(url).hostname.replace(/^www\./, ''); } catch(e){ title = 'Loaded'; }
+    }
+    setTabTitle(tab.id, title || 'Loaded');
+    if (tab.id === activeTabId) addrBar.value = url;
+  });
+
+  iframe.addEventListener('error', () => {
+    endLoad();
+    showBlocked(frame, url, tab.id);
+  });
+
+  iframe.src = url;
+
+  // Most cross-origin iframes won't fire 'error' — show blocked after timeout
+  const blockedTimer = setTimeout(() => {
+    try {
+      const doc = iframe.contentDocument;
+      if (!doc || doc.URL === 'about:blank') {
+        endLoad();
+        showBlocked(frame, url, tab.id);
+      }
+    } catch(e) {
+      // Cross-origin: frame loaded but we can't read it — that's fine
+      endLoad();
+    }
+  }, 8000);
+  iframe.addEventListener('load', () => clearTimeout(blockedTimer));
+}
+
+function showBlocked(frame, url, tabId) {
+  const existing = frame.querySelector('iframe');
+  if (existing) existing.remove();
+  const ntPage = frame.querySelector('.newtab-page');
+  if (ntPage) ntPage.style.display = 'none';
+
+  const div = document.createElement('div');
+  div.className = 'blocked-page';
+  let hostname = url;
+  try { hostname = new URL(url).hostname; } catch(e){}
+  div.innerHTML = `
+    <div class="blocked-icon">
+      <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+        <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M13 13l14 14M27 13L13 27" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="blocked-title">Can't display this page</div>
+    <div class="blocked-msg">
+      <strong>${hostname}</strong> didn't allow embedding, or this is a security-restricted page.
+      Due to browser security policies, some sites block being shown inside frames.
+    </div>
+    <div class="blocked-url">${url}</div>
+    <button onclick="window.open('${url}','_blank')" style="margin-top:4px;padding:8px 18px;border-radius:6px;background:var(--accent);border:1px solid var(--accent);color:#111;font-size:12px;font-weight:600;cursor:pointer;">
+      Open in new window ↗
+    </button>`;
+  frame.appendChild(div);
+  setTabTitle(tabId, hostname);
+}
+
+/* ─── Tab Mgmt ────────────────────────────────────────────────────── */
+function getTab(id) { return tabs.find(t => t.id === id); }
+
+function switchTab(id) {
+  if (activeTabId === id) return;
+  activeTabId = id;
+
+  tabs.forEach(t => {
+    t.tabEl.classList.toggle('active', t.id === id);
+    t.frameEl.classList.toggle('active', t.id === id);
+  });
+
+  const tab = getTab(id);
+  addrBar.value = tab.url || '';
+  updateNavControls();
+  setTimeout(() => tabBarEl.querySelector('.tab.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }), 0);
+}
+
+function closeTab(id) {
+  const idx = tabs.findIndex(t => t.id === id);
+  if (idx === -1) return;
+
+  const tab = tabs[idx];
+  tab.tabEl.remove();
+  tab.frameEl.remove();
+  tabs.splice(idx, 1);
+
+  if (tabs.length === 0) { createTab(); return; }
+
+  if (activeTabId === id) {
+    const next = tabs[Math.min(idx, tabs.length - 1)];
+    switchTab(next.id);
+  }
+}
+
+function setTabTitle(id, title) {
+  const tab = getTab(id);
+  if (!tab) return;
+  tab.title = title;
+  const titleEl = tab.tabEl.querySelector('.tab-title');
+  if (titleEl) titleEl.textContent = truncate(title, 18);
+}
+
+/* ─── Nav Controls ────────────────────────────────────────────────── */
+function updateNavControls() {
+  const tab = getTab(activeTabId);
+  if (!tab) return;
+  btnBack.disabled = tab.histIdx <= 0;
+  btnFwd.disabled  = tab.histIdx >= tab.history.length - 1;
+  addrBar.value    = tab.url || '';
+}
+
+function goBack() {
+  const tab = getTab(activeTabId);
+  if (!tab || tab.histIdx <= 0) return;
+  tab.histIdx--;
+  tab.url = tab.history[tab.histIdx];
+  loadUrl(tab.url, tab);
+  addrBar.value = tab.url;
+  updateNavControls();
+}
+
+function goForward() {
+  const tab = getTab(activeTabId);
+  if (!tab || tab.histIdx >= tab.history.length - 1) return;
+  tab.histIdx++;
+  tab.url = tab.history[tab.histIdx];
+  loadUrl(tab.url, tab);
+  addrBar.value = tab.url;
+  updateNavControls();
+}
+
+function reload() {
+  const tab = getTab(activeTabId);
+  if (!tab || !tab.url) {
+    const frame = tab?.frameEl;
+    if (!frame) return;
+    // Reload new tab page
+    frame.innerHTML = newTabHTML();
+    wireNewTabPage(frame, tab.id);
+    return;
+  }
+  const iframe = tab.frameEl.querySelector('iframe');
+  if (iframe) {
+    startLoad();
+    iframe.src = iframe.src;
+  }
+}
+
+/* ─── Events ──────────────────────────────────────────────────────── */
+newTabBtn.addEventListener('click', () => createTab());
+btnBack.addEventListener('click', goBack);
+btnFwd.addEventListener('click', goForward);
+btnReload.addEventListener('click', reload);
+goBtn.addEventListener('click', () => {
+  const url = resolveUrl(addrBar.value);
+  if (url) navigate(url, activeTabId);
+});
+
+addrBar.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const url = resolveUrl(addrBar.value);
+    if (url) navigate(url, activeTabId);
+  }
+});
+addrBar.addEventListener('focus', () => addrBar.select());
+
+// Tab close via event delegation
+tabBarEl.addEventListener('click', e => {
+  const closeBtn = e.target.closest('[data-close]');
+  if (closeBtn) {
+    e.stopPropagation();
+    closeTab(parseInt(closeBtn.dataset.close));
+  }
+});
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  const ctrl = e.ctrlKey || e.metaKey;
+  if (ctrl && e.key === 't') { e.preventDefault(); createTab(); }
+  if (ctrl && e.key === 'w') { e.preventDefault(); closeTab(activeTabId); }
+  if (e.key === 'F5') { e.preventDefault(); reload(); }
+  if (e.altKey && e.key === 'ArrowLeft')  { e.preventDefault(); goBack(); }
+  if (e.altKey && e.key === 'ArrowRight') { e.preventDefault(); goForward(); }
+  if (ctrl && e.key === 'l') { e.preventDefault(); addrBar.focus(); addrBar.select(); }
+});
+
+/* ─── Init ────────────────────────────────────────────────────────── */
+createTab();
+</script>
+</body>
+</html>
+```

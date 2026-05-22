@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: arcadia
+    env: node
+    plan: free
+    branch: main
+    buildCommand: pnpm install
+    startCommand: pnpm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
